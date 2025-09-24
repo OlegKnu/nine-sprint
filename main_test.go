@@ -1,72 +1,63 @@
 package main
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestGenerateRandomElements(t *testing.T) {
-	if _, err := generateRandomElements(0); err == nil {
-		t.Error("expected error for size=0, got nil")
+	if got := generateRandomElements(0); got != nil && len(got) != 0 {
+		t.Errorf("generateRandomElements(0) = %v, ожидается пустой слайс", got)
 	}
 
-	data, err := generateRandomElements(10)
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
+	size := 5
+	got := generateRandomElements(size)
+	if len(got) != size {
+		t.Errorf("generateRandomElements(%d) = длина %d, ожидается %d", size, len(got), size)
 	}
-	if len(data) != 10 {
-		t.Errorf("expected slice length 10, got %d", len(data))
+
+	for i, v := range got {
+		if v <= 0 {
+			t.Errorf("Элемент %d = %d, ожидается > 0", i, v)
+		}
 	}
 }
 
 func TestMaximum(t *testing.T) {
-	if _, err := maximum([]int{}); err == nil {
-		t.Error("expected error for empty slice, got nil")
+	tests := []struct {
+		name     string
+		input    []int
+		expected int
+	}{
+		{"пустой слайс", []int{}, 0},
+		{"один элемент", []int{42}, 42},
+		{"несколько положительных", []int{1, 3, 2, 5, 4}, 5},
+		{"отрицательные числа", []int{-5, -2, -9, -1}, -1},
+		{"смешанные числа", []int{-10, 0, 10, 7}, 10},
 	}
 
-	if _, err := maximum([]int{-1, -5, -10}); err == nil {
-		t.Error("expected error for negative slice, got nil")
-	}
-
-	val, err := maximum([]int{42})
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
-	if val != 42 {
-		t.Errorf("expected 42, got %d", val)
-	}
-
-	val, err = maximum([]int{1, 5, 9, 3, 7})
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
-	if val != 9 {
-		t.Errorf("expected 9, got %d", val)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := maximum(tt.input)
+			if got != tt.expected {
+				t.Errorf("maximum() = %v, ожидается %v", got, tt.expected)
+			}
+		})
 	}
 }
 
 func TestMaxChunks(t *testing.T) {
-	if _, err := maxChunks([]int{}); err == nil {
-		t.Error("expected error for empty slice, got nil")
+	nums := []int{1, 5, 2, 9, 7, 3, 8, 4}
+	got := maxChunks(nums)
+	if got != 9 {
+		t.Errorf("maxChunks() = %v, ожидается 9", got)
 	}
 
-	if _, err := maxChunks([]int{-3, -6, -1}); err == nil {
-		t.Error("expected error for negative slice, got nil")
+	if got := maxChunks([]int{}); got != 0 {
+		t.Errorf("maxChunks() = %v для пустого слайса, ожидается 0", got)
 	}
 
-	val, err := maxChunks([]int{77})
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
-	if val != 77 {
-		t.Errorf("expected 77, got %d", val)
-	}
-
-	data := []int{4, 15, 2, 30, 18, 7, 25, 9}
-	val1, err1 := maximum(data)
-	val2, err2 := maxChunks(data)
-
-	if err1 != nil || err2 != nil {
-		t.Errorf("unexpected errors: %v, %v", err1, err2)
-	}
-	if val1 != val2 {
-		t.Errorf("expected same max from both funcs, got %d and %d", val1, val2)
+	small := []int{3, 7, 2}
+	if got := maxChunks(small); got != 7 {
+		t.Errorf("maxChunks() = %v для маленького слайса, ожидается 7", got)
 	}
 }

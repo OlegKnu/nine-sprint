@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"log"
 	"math/rand"
 	"sync"
 	"time"
@@ -13,110 +12,80 @@ const (
 	CHUNKS = 8
 )
 
-func generateRandomElements(size int) ([]int, error) {
+func generateRandomElements(size int) []int {
 	if size <= 0 {
-		return nil, fmt.Errorf("incorrect slice size")
+		return []int{}
 	}
 
-	src := rand.NewSource(time.Now().Unix())
+	src := rand.NewSource(time.Now().UnixNano())
+	r := rand.New(src)
+
 	slice := make([]int, size)
 	for i := range slice {
-		slice[i] = int(src.Int63()) + 1
+		slice[i] = r.Intn(1_000_000) + 1
 	}
-	return slice, nil
+	return slice
 }
 
-func maximum(data []int) (int, error) {
+func maximum(data []int) int {
 	if len(data) == 0 {
-		return 0, fmt.Errorf("empty slice passed")
-	}
-	if len(data) == 1 {
-		if data[0] < 0 {
-			return 0, fmt.Errorf("slice contains negative numbers")
-		}
-		return data[0], nil
-	}
-	for _, val := range data {
-		if val < 0 {
-			return 0, fmt.Errorf("slice contains negative numbers")
-		}
+		return 0
 	}
 
-	max := 0
-	for _, val := range data {
-		if val > max {
-			max = val
+	max := data[0]
+	for _, v := range data[1:] {
+		if v > max {
+			max = v
 		}
 	}
-	return max, nil
+	return max
 }
 
-func maxChunks(data []int) (int, error) {
-	if len(data) == 0 {
-		return 0, fmt.Errorf("empty slice passed")
+func maxChunks(nums []int) int {
+	if len(nums) == 0 {
+		return 0
 	}
-	if len(data) == 1 {
-		if data[0] < 0 {
-			return 0, fmt.Errorf("slice contains negative numbers")
-		}
-		return data[0], nil
+	if len(nums) < CHUNKS {
+		return maximum(nums)
 	}
 
-	sliceOfMax := make([]int, CHUNKS)
+	chunkSize := len(nums) / CHUNKS
+	maxValues := make([]int, CHUNKS)
+
 	var wg sync.WaitGroup
+	wg.Add(CHUNKS)
 
 	for i := 0; i < CHUNKS; i++ {
-		lenSlice := len(data) / CHUNKS
-
-		startIndex := i * lenSlice
-		endIndex := startIndex + lenSlice
-		tempSlice := data[startIndex:endIndex]
-
+		start := i * chunkSize
+		end := start + chunkSize
 		if i == CHUNKS-1 {
-			tempSlice = data[startIndex:]
+			end = len(nums) // последняя часть до конца
 		}
 
-		wg.Add(1)
-		go func(i int, tempSlice []int) {
+		go func(idx int, part []int) {
 			defer wg.Done()
-			max, err := maximum(tempSlice)
-			if err != nil {
-				log.Fatalf("Error: %v", err)
-			}
-			sliceOfMax[i] = max
-		}(i, tempSlice)
+			maxValues[idx] = maximum(part)
+		}(i, nums[start:end])
 	}
+
 	wg.Wait()
-	return maximum(sliceOfMax)
+	return maximum(maxValues)
 }
 
 func main() {
-	fmt.Printf("Генерируем %d целых чисел", SIZE)
-	slice, err := generateRandomElements(SIZE)
+	// Генерация данных
+	data := generateRandomElements(SIZE)
 
-	if err != nil {
-		log.Fatalf("Error: %v", err)
-	}
-
-	fmt.Println("Ищем максимальное значение в один поток")
+	// Однопоточный поиск
 	start := time.Now()
-	max, err := maximum(slice)
+	seqMax := maximum(data)
+	elapsedSeq := time.Since(start).Microseconds()
 
-	if err != nil {
-		log.Fatalf("Error: %v", err)
-	}
-	elapsed := time.Since(start).Microseconds()
-
-	fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d ms\n", max, elapsed)
-
-	fmt.Printf("Ищем максимальное значение в %d потоков", CHUNKS)
+	// Многопоточный поиск
 	start = time.Now()
-	max, err = maxChunks(slice)
+	parMax := maxChunks(data)
+	elapsedPar := time.Since(start).Microseconds()
 
-	if err != nil {
-		log.Fatalf("Error: %v", err)
-	}
-	elapsed = time.Since(start).Microseconds()
-
-	fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d ms\n", max, elapsed)
+	fmt.Printf("Максимум (один поток): %d, время: %d мкс\n", seqMax, elapsedSeq)
+	fmt.Printf("Максимум (8 потоков):  %d, время: %d мкс\n", parMax, elapsedPar)
 }
