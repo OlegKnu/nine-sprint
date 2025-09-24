@@ -2,6 +2,9 @@ package main
 
 import (
 	"fmt"
+	"math/rand"
+	"sync"
+	"time"
 )
 
 const (
@@ -9,32 +12,78 @@ const (
 	CHUNKS = 8
 )
 
-// generateRandomElements generates random elements.
 func generateRandomElements(size int) []int {
-	// ваш код здесь
+	if size <= 0 {
+		return []int{}
+	}
+
+	src := rand.NewSource(time.Now().UnixNano())
+	r := rand.New(src)
+
+	slice := make([]int, size)
+	for i := range slice {
+		slice[i] = r.Intn(1_000_000) + 1
+	}
+	return slice
 }
 
-// maximum returns the maximum number of elements.
 func maximum(data []int) int {
-	// ваш код здесь
+	if len(data) == 0 {
+		return 0
+	}
+
+	max := data[0]
+	for _, v := range data[1:] {
+		if v > max {
+			max = v
+		}
+	}
+	return max
 }
 
-// maxChunks returns the maximum number of elements in a chunks.
-func maxChunks(data []int) int {
-	// ваш код здесь
+func maxChunks(nums []int) int {
+	if len(nums) == 0 {
+		return 0
+	}
+	if len(nums) < CHUNKS {
+		return maximum(nums)
+	}
+
+	chunkSize := len(nums) / CHUNKS
+	maxValues := make([]int, CHUNKS)
+
+	var wg sync.WaitGroup
+	wg.Add(CHUNKS)
+
+	for i := 0; i < CHUNKS; i++ {
+		start := i * chunkSize
+		end := start + chunkSize
+		if i == CHUNKS-1 {
+			end = len(nums)
+		}
+
+		go func(idx int, part []int) {
+			defer wg.Done()
+			maxValues[idx] = maximum(part)
+		}(i, nums[start:end])
+	}
+
+	wg.Wait()
+	return maximum(maxValues)
 }
 
 func main() {
-	fmt.Printf("Генерируем %d целых чисел", SIZE)
-	// ваш код здесь
 
-	fmt.Println("Ищем максимальное значение в один поток")
-	// ваш код здесь
+	data := generateRandomElements(SIZE)
 
-	fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d ms\n", max, elapsed)
+	start := time.Now()
+	seqMax := maximum(data)
+	elapsedSeq := time.Since(start).Microseconds()
 
-	fmt.Printf("Ищем максимальное значение в %d потоков", CHUNKS)
-	// ваш код здесь
+	start = time.Now()
+	parMax := maxChunks(data)
+	elapsedPar := time.Since(start).Microseconds()
 
-	fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d ms\n", max, elapsed)
+	fmt.Printf("Максимум (один поток): %d, время: %d мкс\n", seqMax, elapsedSeq)
+	fmt.Printf("Максимум (8 потоков):  %d, время: %d мкс\n", parMax, elapsedPar)
 }
