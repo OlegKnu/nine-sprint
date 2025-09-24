@@ -59,7 +59,7 @@ func maxChunks(nums []int) int {
 		start := i * chunkSize
 		end := start + chunkSize
 		if i == CHUNKS-1 {
-			end = len(nums) // последняя часть до конца
+			end = len(nums)
 		}
 
 		go func(idx int, part []int) {
@@ -73,15 +73,13 @@ func maxChunks(nums []int) int {
 }
 
 func main() {
-	// Генерация данных
+
 	data := generateRandomElements(SIZE)
 
-	// Однопоточный поиск
 	start := time.Now()
 	seqMax := maximum(data)
 	elapsedSeq := time.Since(start).Microseconds()
 
-	// Многопоточный поиск
 	start = time.Now()
 	parMax := maxChunks(data)
 	elapsedPar := time.Since(start).Microseconds()
